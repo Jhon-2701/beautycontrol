@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#d4af37">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeautyControl Pro - Gestão de Maquiagens (Firebase)</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-card { background: rgba(24, 24, 27, 0.72); backdrop-filter: blur(12px); border: 1px solid rgba(212, 175, 55, 0.16); }
+        .rose-gradient { background: linear-gradient(135deg, #f472b6 0%, #d4af37 100%); }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="glass-card sticky top-0 z-40 px-4 md:px-6 py-4 flex items-center justify-between border-b border-pink-500/20">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl rose-gradient flex items-center justify-center text-zinc-950 font-bold shadow-lg shadow-pink-500/20">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg bg-gradient-to-r from-pink-300 via-rose-300 to-amber-300 bg-clip-text text-transparent">BeautyControl Pro</h1>
+                <p id="statusSync" class="text-xs text-amber-400">Conectando...</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2 md:space-x-3">
+            <button type="button" onclick="abrirVendaRapida()" class="bg-pink-600 hover:bg-pink-500 text-white px-3 md:px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center space-x-2 shadow-lg shadow-pink-600/30">
+                <i class="fa-solid fa-cash-register"></i>
+                <span>Venda Rápida</span>
+            </button>
+            <button type="button" onclick="abrirGuiaCelular()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl text-sm transition border border-zinc-700">
+                <i class="fa-solid fa-mobile-screen-button text-pink-400"></i>
+                <span class="hidden md:inline ml-1">App</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+        <!-- DASHBOARD MÉTRICAS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-pink-500/20 text-2xl"><i class="fa-solid fa-boxes-stacked"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Total de Produtos</p>
+                <h3 id="statTotalProdutos" class="text-2xl font-bold mt-1">0</h3>
+                <span class="text-xs text-pink-400 mt-1 inline-block">Em estoque</span>
+            </div>
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-amber-500/20 text-2xl"><i class="fa-solid fa-wallet"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Estoque (Custo)</p>
+                <h3 id="statValorCusto" class="text-2xl font-bold mt-1">R$ 0,00</h3>
+                <span class="text-xs text-amber-400 mt-1 inline-block">Investimento atual</span>
+            </div>
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-violet-500/20 text-2xl"><i class="fa-solid fa-chart-line"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Lucro Previsto</p>
+                <h3 id="statLucroPrevisto" class="text-2xl font-bold mt-1 text-violet-300">R$ 0,00</h3>
+                <span class="text-xs text-violet-300/80 mt-1 inline-block">Retorno no estoque</span>
+            </div>
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-sky-500/20 text-2xl"><i class="fa-solid fa-receipt"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Faturamento (Vendas)</p>
+                <h3 id="statFaturamento" class="text-2xl font-bold mt-1 text-sky-300">R$ 0,00</h3>
+                <span class="text-xs text-zinc-400 mt-1 inline-block">Vendas realizadas</span>
+            </div>
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-emerald-500/20 text-2xl"><i class="fa-solid fa-sack-dollar"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Lucro Realizado</p>
+                <h3 id="statLucroVendas" class="text-2xl font-bold mt-1 text-emerald-400">R$ 0,00</h3>
+                <span class="text-xs text-emerald-400/80 mt-1 inline-block">Venda - Custo</span>
+            </div>
+            <div class="glass-card p-4 rounded-2xl relative overflow-hidden">
+                <div class="absolute right-3 top-3 text-rose-500/20 text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <p class="text-xs text-zinc-400 font-medium">Estoque Baixo</p>
+                <h3 id="statEstoqueBaixo" class="text-2xl font-bold mt-1 text-rose-400">0</h3>
+                <span class="text-xs text-rose-400 mt-1 inline-block">Reposição</span>
+            </div>
+        </div>
+
+        <!-- ABAS -->
+        <div class="flex space-x-2 border-b border-zinc-800 pb-2 overflow-x-auto">
+            <button type="button" onclick="mudarAba('catalogo')" id="btn-catalogo" class="px-4 py-2 rounded-xl text-sm font-semibold bg-pink-600 text-white transition whitespace-nowrap">Catálogo</button>
+            <button type="button" onclick="mudarAba('retorno')" id="btn-retorno" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap">Retorno Previsto</button>
+            <button type="button" onclick="mudarAba('vendas')" id="btn-vendas" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap">Histórico de Vendas</button>
+            <button type="button" onclick="mudarAba('clientes')" id="btn-clientes" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap">Clientes</button>
+            <button type="button" onclick="mudarAba('movimentacoes')" id="btn-movimentacoes" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap">Lançamentos Avulsos</button>
+            <button type="button" onclick="mudarAba('historico')" id="btn-historico" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap">Movimentações</button>
+        </div>
+
+        <!-- ABA CATÁLOGO -->
+        <div id="aba-catalogo" class="space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between gap-4">
+                <div class="relative w-full max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-zinc-500"></i>
+                    <input type="text" id="filtroBusca" oninput="renderizarTabela()" placeholder="Buscar maquiagem por nome ou categoria..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-pink-500">
+                </div>
+                <button type="button" onclick="abrirModalProduto()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-pink-500/30 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-plus text-pink-400"></i>
+                    <span>Novo Produto</span>
+                </button>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-xs text-zinc-400 uppercase bg-zinc-900/50">
+                                <th class="p-4">Produto</th>
+                                <th class="p-4">Categoria</th>
+                                <th class="p-4">Custo</th>
+                                <th class="p-4">Venda</th>
+                                <th class="p-4">Estoque</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaProdutos" class="divide-y divide-zinc-800/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA RETORNO PREVISTO -->
+        <div id="aba-retorno" class="hidden space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glass-card p-4 rounded-2xl">
+                    <p class="text-xs text-zinc-400">Custo Total do Estoque</p>
+                    <h4 id="retCustoTotal" class="text-xl font-bold mt-1 text-amber-300">R$ 0,00</h4>
+                </div>
+                <div class="glass-card p-4 rounded-2xl">
+                    <p class="text-xs text-zinc-400">Venda Potencial Total</p>
+                    <h4 id="retVendaTotal" class="text-xl font-bold mt-1 text-sky-300">R$ 0,00</h4>
+                </div>
+                <div class="glass-card p-4 rounded-2xl">
+                    <p class="text-xs text-zinc-400">Lucro Previsto Total</p>
+                    <h4 id="retLucroTotal" class="text-xl font-bold mt-1 text-emerald-400">R$ 0,00</h4>
+                </div>
+                <div class="glass-card p-4 rounded-2xl">
+                    <p class="text-xs text-zinc-400">Margem Média Prevista</p>
+                    <h4 id="retMargemMedia" class="text-xl font-bold mt-1 text-violet-300">0,0%</h4>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-zinc-800">
+                    <h3 class="font-bold text-sm">Detalhamento de Retorno Previsto por Produto</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-xs text-zinc-400 uppercase bg-zinc-900/50">
+                                <th class="p-4">Produto</th>
+                                <th class="p-4">Estoque</th>
+                                <th class="p-4">Custo Total</th>
+                                <th class="p-4">Venda Potencial</th>
+                                <th class="p-4">Lucro Previsto</th>
+                                <th class="p-4">Margem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaRetorno" class="divide-y divide-zinc-800/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA HISTÓRICO DE VENDAS -->
+        <div id="aba-vendas" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center">
+                <input type="text" id="filtroVendas" oninput="renderizarVendas()" placeholder="Filtrar por cliente ou produto..." class="w-full sm:max-w-md bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500">
+                <div class="flex gap-3 text-xs">
+                    <div class="glass-card px-4 py-2 rounded-xl">Total Vendido: <strong id="resumoTotalVendas" class="text-sky-300">R$ 0,00</strong></div>
+                    <div class="glass-card px-4 py-2 rounded-xl">Lucro Total: <strong id="resumoLucroVendas" class="text-emerald-400">R$ 0,00</strong></div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-xs text-zinc-400 uppercase bg-zinc-900/50">
+                                <th class="p-4">Data/Hora</th>
+                                <th class="p-4">Cliente</th>
+                                <th class="p-4">Produto</th>
+                                <th class="p-4">Qtd</th>
+                                <th class="p-4">Custo</th>
+                                <th class="p-4">Total Venda</th>
+                                <th class="p-4">Lucro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaVendas" class="divide-y divide-zinc-800/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA CLIENTES -->
+        <div id="aba-clientes" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between gap-4">
+                <input type="text" id="filtroClientes" oninput="renderizarClientes()" placeholder="Buscar cliente por nome ou telefone..." class="w-full sm:max-w-md bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500">
+                <button type="button" onclick="abrirModalCliente()" class="bg-pink-600 hover:bg-pink-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Novo Cliente</span>
+                </button>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-xs text-zinc-400 uppercase bg-zinc-900/50">
+                                <th class="p-4">Cliente</th>
+                                <th class="p-4">Telefone</th>
+                                <th class="p-4">Compras</th>
+                                <th class="p-4">Total Gasto</th>
+                                <th class="p-4">Lucro Gerado</th>
+                                <th class="p-4 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaClientes" class="divide-y divide-zinc-800/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA MOVIMENTAÇÃO AVULSA -->
+        <div id="aba-movimentacoes" class="hidden space-y-4">
+            <div class="glass-card p-6 rounded-2xl max-w-xl mx-auto">
+                <h3 class="text-lg font-bold mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-right-left text-pink-400"></i>
+                    <span>Lançamento Avulso</span>
+                </h3>
+                <form id="formMovimentacao" onsubmit="salvarMovimentacaoAvulsa(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Selecione o Produto</label>
+                        <select id="movProduto" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:border-pink-500" required></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Tipo de Movimento</label>
+                            <select id="movTipo" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:border-pink-500">
+                                <option value="entrada">Entrada (Reposição/Compra)</option>
+                                <option value="retirada_sem_valor">Saída Avulsa (Retirada sem valor de venda)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Quantidade</label>
+                            <input type="number" id="movQtd" min="1" value="1" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:border-pink-500" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Motivo / Observação</label>
+                        <input type="text" id="movObs" placeholder="Ex: Brinde, uso próprio, avaria, reposição" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:border-pink-500">
+                    </div>
+                    <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                        Saídas avulsas registram <strong>R$ 0,00</strong> de venda e <strong>R$ 0,00</strong> de lucro, abatendo apenas o estoque.
+                    </p>
+                    <button type="submit" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-pink-600/30">Registrar Movimentação</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ABA HISTÓRICO DE MOVIMENTAÇÕES -->
+        <div id="aba-historico" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
+                    <h3 class="font-bold text-sm">Histórico Geral de Movimentações</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-xs text-zinc-400 uppercase bg-zinc-900/50">
+                                <th class="p-4">Data/Hora</th>
+                                <th class="p-4">Produto</th>
+                                <th class="p-4">Tipo</th>
+                                <th class="p-4">Qtd</th>
+                                <th class="p-4">Valor</th>
+                                <th class="p-4">Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaHistorico" class="divide-y divide-zinc-800/50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PRODUTO -->
+    <div id="modalProduto" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg p-6 rounded-3xl space-y-4 border border-pink-500/20 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 id="modalTitulo" class="text-lg font-bold">Cadastrar Nova Maquiagem</h3>
+                <button type="button" onclick="fecharModalProduto()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="formProduto" onsubmit="salvarProduto(event)" class="space-y-4">
+                <input type="hidden" id="prodId">
+                <input type="hidden" id="prodFotoAtual">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Nome do Produto</label>
+                    <input type="text" id="prodNome" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Categoria</label>
+                        <input type="text" id="prodCategoria" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Estoque</label>
+                        <input type="number" id="prodEstoque" min="0" value="1" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Preço de Custo (R$)</label>
+                        <input type="number" step="0.01" id="prodCusto" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Preço de Venda (R$)</label>
+                        <input type="number" step="0.01" id="prodVenda" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Foto do Produto</label>
+                    <input type="file" id="prodFoto" accept="image/jpeg, image/png" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-sm text-zinc-400">
+                </div>
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" onclick="fecharModalProduto()" class="w-1/2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold py-3 rounded-xl">Cancelar</button>
+                    <button type="submit" id="btnSalvarProduto" class="w-1/2 bg-pink-600 hover:bg-pink-500 text-white font-semibold py-3 rounded-xl disabled:opacity-60">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CLIENTE -->
+    <div id="modalCliente" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 rounded-3xl space-y-4 border border-pink-500/20">
+            <div class="flex justify-between items-center">
+                <h3 id="modalClienteTitulo" class="text-lg font-bold">Cadastrar Cliente</h3>
+                <button type="button" onclick="fecharModalCliente()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="salvarCliente(event)" class="space-y-4">
+                <input type="hidden" id="cliId">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Nome Completo</label>
+                    <input type="text" id="cliNome" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Telefone / WhatsApp</label>
+                    <input type="text" id="cliTelefone" placeholder="(68) 99999-9999" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Observações</label>
+                    <input type="text" id="cliObs" placeholder="Preferências, tom de pele, bairro..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm">
+                </div>
+                <button type="submit" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-semibold py-3 rounded-xl">Salvar Cliente</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL HISTÓRICO DO CLIENTE -->
+    <div id="modalHistoricoCliente" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-2xl p-6 rounded-3xl space-y-4 border border-pink-500/20 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 id="cliHistNome" class="text-lg font-bold">Histórico do Cliente</h3>
+                    <p id="cliHistResumo" class="text-xs text-zinc-400"></p>
+                </div>
+                <button type="button" onclick="fecharHistoricoCliente()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="cliHistLista" class="space-y-2 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- MODAL VENDA RÁPIDA -->
+    <div id="modalVendaRapida" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 rounded-3xl space-y-4 border border-pink-500/20">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-cash-register text-pink-400 mr-2"></i>Venda Rápida</h3>
+                <button type="button" onclick="fecharVendaRapida()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="realizarVendaRapida(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Cliente Cadastrado (opcional)</label>
+                    <select id="vendaClienteId" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Produto Vendido</label>
+                    <select id="vendaProdutoId" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required></select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Quantidade</label>
+                        <input type="number" id="vendaQtd" min="1" value="1" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Preço Unitário (R$)</label>
+                        <input type="number" step="0.01" id="vendaPrecoUnit" placeholder="Usa preço do catálogo" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl">Confirmar Venda</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL GUIA CELULAR -->
+    <div id="modalCelular" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 rounded-3xl space-y-4 border border-pink-500/20 text-center">
+            <div class="flex justify-end"><button type="button" onclick="fecharGuiaCelular()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+            <h3 class="text-lg font-bold">Usar no Celular como App</h3>
+            <p class="text-xs text-zinc-400">Abra no Chrome/Safari e toque em <strong>Adicionar à Tela Inicial</strong>.</p>
+            <button type="button" onclick="fecharGuiaCelular()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 py-2.5 rounded-xl text-sm">Entendido</button>
+        </div>
+    </div>
+
+    <!-- ESTADO + FUNÇÕES GLOBAIS (FORA DO MODULE PARA NUNCA FALHAREM) -->
+    <script>
+        const CACHE_KEY = "beautycontrol_backup_v3";
+        const fmtBRL = (v) => `R$ ${(Number(v) || 0).toFixed(2).replace(".", ",")}`;
+
+        function carregarCacheLocal() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(CACHE_KEY));
+                return {
+                    produtos: Array.isArray(raw?.produtos) ? raw.produtos : [],
+                    clientes: Array.isArray(raw?.clientes) ? raw.clientes : [],
+                    vendas: Array.isArray(raw?.vendas) ? raw.vendas : [],
+                    historico: Array.isArray(raw?.historico) ? raw.historico : []
+                };
+            } catch {
+                return { produtos: [], clientes: [], vendas: [], historico: [] };
+            }
+        }
+
+        const cacheInicial = carregarCacheLocal();
+        window.bcState = {
+            produtos: cacheInicial.produtos,
+            clientes: cacheInicial.clientes,
+            vendas: cacheInicial.vendas,
+            historico: cacheInicial.historico
+        };
+
+        window.salvarCacheLocal = function() {
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify(window.bcState));
+            } catch {}
+        };
+
+        window.setStatusSync = function(texto, tipo = "ok") {
+            const el = document.getElementById("statusSync");
+            if (!el) return;
+            el.textContent = texto;
+            if (tipo === "ok") el.className = "text-xs text-emerald-400";
+            else if (tipo === "erro") el.className = "text-xs text-rose-400";
+            else el.className = "text-xs text-amber-400";
+        };
+
+        window.mudarAba = function(aba) {
+            ["catalogo", "retorno", "vendas", "clientes", "movimentacoes", "historico"].forEach(id => {
+                document.getElementById(`aba-${id}`)?.classList.add("hidden");
+                const btn = document.getElementById(`btn-${id}`);
+                if (btn) btn.className = "px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-400 hover:text-white transition whitespace-nowrap";
+            });
+            document.getElementById(`aba-${aba}`)?.classList.remove("hidden");
+            const ativo = document.getElementById(`btn-${aba}`);
+            if (ativo) ativo.className = "px-4 py-2 rounded-xl text-sm font-semibold bg-pink-600 text-white transition whitespace-nowrap";
+        };
+
+        window.abrirModalProduto = function(id = null) {
+            document.getElementById("modalProduto").classList.remove("hidden");
+            if (id) {
+                const p = window.bcState.produtos.find(x => x.id === id);
+                if (!p) return;
+                document.getElementById("modalTitulo").textContent = "Editar Maquiagem";
+                document.getElementById("prodId").value = p.id;
+                document.getElementById("prodNome").value = p.nome || "";
+                document.getElementById("prodCategoria").value = p.categoria || "";
+                document.getElementById("prodEstoque").value = p.estoque ?? 0;
+                document.getElementById("prodCusto").value = p.custo ?? 0;
+                document.getElementById("prodVenda").value = p.venda ?? 0;
+                document.getElementById("prodFotoAtual").value = p.foto || "";
+            } else {
+                document.getElementById("modalTitulo").textContent = "Cadastrar Nova Maquiagem";
+                document.getElementById("formProduto").reset();
+                document.getElementById("prodId").value = "";
+                document.getElementById("prodFotoAtual").value = "";
+            }
+        };
+        window.fecharModalProduto = () => document.getElementById("modalProduto").classList.add("hidden");
+
+        window.abrirModalCliente = function(id = null) {
+            document.getElementById("modalCliente").classList.remove("hidden");
+            if (id) {
+                const c = window.bcState.clientes.find(x => x.id === id);
+                if (!c) return;
+                document.getElementById("modalClienteTitulo").textContent = "Editar Cliente";
+                document.getElementById("cliId").value = c.id;
+                document.getElementById("cliNome").value = c.nome || "";
+                document.getElementById("cliTelefone").value = c.telefone || "";
+                document.getElementById("cliObs").value = c.obs || "";
+            } else {
+                document.getElementById("modalClienteTitulo").textContent = "Cadastrar Cliente";
+                document.getElementById("cliId").value = "";
+                document.getElementById("cliNome").value = "";
+                document.getElementById("cliTelefone").value = "";
+                document.getElementById("cliObs").value = "";
+            }
+        };
+        window.fecharModalCliente = () => document.getElementById("modalCliente").classList.add("hidden");
+
+        window.abrirVendaRapida = function() {
+            atualizarSelects();
+            document.getElementById("vendaPrecoUnit").value = "";
+            document.getElementById("modalVendaRapida").classList.remove("hidden");
+        };
+        window.fecharVendaRapida = () => document.getElementById("modalVendaRapida").classList.add("hidden");
+        window.abrirGuiaCelular = () => document.getElementById("modalCelular").classList.remove("hidden");
+        window.fecharGuiaCelular = () => document.getElementById("modalCelular").classList.add("hidden");
+        window.fecharHistoricoCliente = () => document.getElementById("modalHistoricoCliente").classList.add("hidden");
+
+        window.atualizarSelects = function() {
+            const { produtos, clientes } = window.bcState;
+            const selMov = document.getElementById("movProduto");
+            const selVendaProd = document.getElementById("vendaProdutoId");
+            const selVendaCli = document.getElementById("vendaClienteId");
+
+            const optsProd = `<option value="">Selecione um produto...</option>` + produtos.map(p =>
+                `<option value="${p.id}">${p.nome} (Estoque: ${p.estoque} | ${fmtBRL(p.venda)})</option>`
+            ).join("");
+
+            if (selMov) selMov.innerHTML = optsProd;
+            if (selVendaProd) selVendaProd.innerHTML = optsProd;
+            if (selVendaCli) {
+                selVendaCli.innerHTML = `<option value="">Cliente Balcão (sem cadastro)</option>` + clientes.map(c =>
+                    `<option value="${c.id}">${c.nome}${c.telefone ? ` - ${c.telefone}` : ""}</option>`
+                ).join("");
+            }
+        };
+
+        window.atualizarMetricas = function() {
+            const { produtos, vendas } = window.bcState;
+            let custoEst = 0, lucroPrevisto = 0, baixo = 0;
+            produtos.forEach(p => {
+                const est = Number(p.estoque) || 0;
+                const custo = Number(p.custo) || 0;
+                const venda = Number(p.venda) || 0;
+                custoEst += custo * est;
+                lucroPrevisto += (venda - custo) * est;
+                if (est <= 2) baixo++;
+            });
+
+            const faturamento = vendas.reduce((acc, v) => acc + (Number(v.valorTotal) || 0), 0);
+            const lucroTotal = vendas.reduce((acc, v) => acc + (Number(v.lucro) || 0), 0);
+
+            document.getElementById("statTotalProdutos").textContent = produtos.length;
+            document.getElementById("statValorCusto").textContent = fmtBRL(custoEst);
+            document.getElementById("statLucroPrevisto").textContent = fmtBRL(lucroPrevisto);
+            document.getElementById("statFaturamento").textContent = fmtBRL(faturamento);
+            document.getElementById("statLucroVendas").textContent = fmtBRL(lucroTotal);
+            document.getElementById("statEstoqueBaixo").textContent = baixo;
+        };
+
+        window.renderizarRetornoPrevisto = function() {
+            const { produtos } = window.bcState;
+            const tbody = document.getElementById("tabelaRetorno");
+            if (!tbody) return;
+
+            if (!produtos.length) {
+                document.getElementById("retCustoTotal").textContent = fmtBRL(0);
+                document.getElementById("retVendaTotal").textContent = fmtBRL(0);
+                document.getElementById("retLucroTotal").textContent = fmtBRL(0);
+                document.getElementById("retMargemMedia").textContent = "0,0%";
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-zinc-500">Cadastre produtos para calcular o retorno previsto.</td></tr>`;
+                return;
+            }
+
+            let custoTotal = 0, vendaTotal = 0, lucroTotal = 0;
+            tbody.innerHTML = produtos.map(p => {
+                const est = Number(p.estoque) || 0;
+                const custoItem = (Number(p.custo) || 0) * est;
+                const vendaItem = (Number(p.venda) || 0) * est;
+                const lucroItem = vendaItem - custoItem;
+                const margem = vendaItem > 0 ? (lucroItem / vendaItem) * 100 : 0;
+                custoTotal += custoItem; vendaTotal += vendaItem; lucroTotal += lucroItem;
+
+                return `
+                    <tr class="hover:bg-zinc-900/40">
+                        <td class="p-4 font-medium">${p.nome}</td>
+                        <td class="p-4 font-bold">${est} un</td>
+                        <td class="p-4 text-amber-300">${fmtBRL(custoItem)}</td>
+                        <td class="p-4 text-sky-300">${fmtBRL(vendaItem)}</td>
+                        <td class="p-4 font-bold ${lucroItem >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtBRL(lucroItem)}</td>
+                        <td class="p-4 text-violet-300">${margem.toFixed(1).replace(".", ",")}%</td>
+                    </tr>
+                `;
+            }).join("");
+
+            const margemMedia = vendaTotal > 0 ? (lucroTotal / vendaTotal) * 100 : 0;
+            document.getElementById("retCustoTotal").textContent = fmtBRL(custoTotal);
+            document.getElementById("retVendaTotal").textContent = fmtBRL(vendaTotal);
+            document.getElementById("retLucroTotal").textContent = fmtBRL(lucroTotal);
+            document.getElementById("retMargemMedia").textContent = `${margemMedia.toFixed(1).replace(".", ",")}%`;
+        };
+
+        window.renderizarTabela = function() {
+            const filtro = (document.getElementById("filtroBusca")?.value || "").toLowerCase();
+            const tbody = document.getElementById("tabelaProdutos");
+            const lista = window.bcState.produtos.filter(p =>
+                (p.nome || "").toLowerCase().includes(filtro) ||
+                (p.categoria || "").toLowerCase().includes(filtro)
+            );
+
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-zinc-500">Nenhum produto encontrado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = lista.map(p => {
+                const status = p.estoque <= 2
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs bg-rose-500/10 text-rose-400 border border-rose-500/20">Baixo</span>`
+                    : `<span class="px-2.5 py-1 rounded-full text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Normal</span>`;
+                const foto = p.foto
+                    ? `<img src="${p.foto}" class="w-10 h-10 rounded-xl object-cover border border-zinc-700">`
+                    : `<div class="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center text-zinc-500"><i class="fa-solid fa-image"></i></div>`;
+
+                return `
+                    <tr class="hover:bg-zinc-900/40">
+                        <td class="p-4 flex items-center space-x-3">${foto}<span class="font-medium">${p.nome}</span></td>
+                        <td class="p-4 text-zinc-400">${p.categoria}</td>
+                        <td class="p-4">${fmtBRL(p.custo)}</td>
+                        <td class="p-4">${fmtBRL(p.venda)}</td>
+                        <td class="p-4 font-bold">${p.estoque} un</td>
+                        <td class="p-4">${status}</td>
+                        <td class="p-4 text-right space-x-2">
+                            <button type="button" onclick="abrirModalProduto('${p.id}')" class="text-zinc-400 hover:text-pink-400 p-1.5"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="excluirProduto('${p.id}')" class="text-zinc-400 hover:text-rose-400 p-1.5"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        };
+
+        window.renderizarVendas = function() {
+            const filtro = (document.getElementById("filtroVendas")?.value || "").toLowerCase();
+            const tbody = document.getElementById("tabelaVendas");
+            const lista = window.bcState.vendas.filter(v =>
+                (v.clienteNome || "").toLowerCase().includes(filtro) ||
+                (v.produtoNome || "").toLowerCase().includes(filtro)
+            );
+
+            document.getElementById("resumoTotalVendas").textContent = fmtBRL(lista.reduce((acc, v) => acc + (Number(v.valorTotal) || 0), 0));
+            document.getElementById("resumoLucroVendas").textContent = fmtBRL(lista.reduce((acc, v) => acc + (Number(v.lucro) || 0), 0));
+
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-zinc-500">Nenhuma venda registrada.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = lista.map(v => `
+                <tr class="hover:bg-zinc-900/40">
+                    <td class="p-4 text-xs text-zinc-400">${v.dataTexto || ""}</td>
+                    <td class="p-4 font-medium">${v.clienteNome || "Cliente Balcão"}</td>
+                    <td class="p-4">${v.produtoNome}</td>
+                    <td class="p-4 font-bold">${v.qtd} un</td>
+                    <td class="p-4 text-zinc-400">${fmtBRL(v.custoTotal)}</td>
+                    <td class="p-4 font-semibold text-sky-300">${fmtBRL(v.valorTotal)}</td>
+                    <td class="p-4 font-bold ${v.lucro >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtBRL(v.lucro)}</td>
+                </tr>
+            `).join("");
+        };
+
+        window.renderizarClientes = function() {
+            const filtro = (document.getElementById("filtroClientes")?.value || "").toLowerCase();
+            const tbody = document.getElementById("tabelaClientes");
+            const { clientes, vendas } = window.bcState;
+            const lista = clientes.filter(c =>
+                (c.nome || "").toLowerCase().includes(filtro) ||
+                (c.telefone || "").toLowerCase().includes(filtro)
+            );
+
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-zinc-500">Nenhum cliente cadastrado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = lista.map(c => {
+                const compras = vendas.filter(v => v.clienteId === c.id || v.clienteNome === c.nome);
+                const totalGasto = compras.reduce((acc, v) => acc + (Number(v.valorTotal) || 0), 0);
+                const lucroGerado = compras.reduce((acc, v) => acc + (Number(v.lucro) || 0), 0);
+                return `
+                    <tr class="hover:bg-zinc-900/40">
+                        <td class="p-4 font-medium">${c.nome}</td>
+                        <td class="p-4 text-zinc-400">${c.telefone || "-"}</td>
+                        <td class="p-4 font-bold">${compras.length}</td>
+                        <td class="p-4 text-sky-300">${fmtBRL(totalGasto)}</td>
+                        <td class="p-4 text-emerald-400">${fmtBRL(lucroGerado)}</td>
+                        <td class="p-4 text-right space-x-2">
+                            <button type="button" onclick="verHistoricoCliente('${c.id}', '${String(c.nome || "").replace(/'/g, "\\'")}')" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg text-pink-300">Histórico</button>
+                            <button type="button" onclick="abrirModalCliente('${c.id}')" class="text-zinc-400 hover:text-pink-400 p-1.5"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="excluirCliente('${c.id}')" class="text-zinc-400 hover:text-rose-400 p-1.5"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        };
+
+        window.renderizarHistorico = function() {
+            const tbody = document.getElementById("tabelaHistorico");
+            const { historico } = window.bcState;
+            if (!historico.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-zinc-500">Nenhuma movimentação registrada.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = historico.map(h => {
+                let badge = "bg-zinc-800 text-zinc-300";
+                if (h.tipo === "Entrada" || h.tipo === "Cadastro") badge = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                if (h.tipo === "Venda") badge = "bg-pink-500/10 text-pink-400 border border-pink-500/20";
+                if (String(h.tipo || "").includes("Retirada")) badge = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                return `
+                    <tr class="hover:bg-zinc-900/40">
+                        <td class="p-4 text-xs text-zinc-400">${h.dataTexto || ""}</td>
+                        <td class="p-4 font-medium">${h.produtoNome}</td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs ${badge}">${h.tipo}</span></td>
+                        <td class="p-4 font-bold">${h.qtd} un</td>
+                        <td class="p-4">${fmtBRL(h.valor || 0)}</td>
+                        <td class="p-4 text-xs text-zinc-400">${h.detalhes || ""}</td>
+                    </tr>
+                `;
+            }).join("");
+        };
+
+        window.verHistoricoCliente = function(clienteId, nomeFallback) {
+            const { clientes, vendas } = window.bcState;
+            const cli = clientes.find(c => c.id === clienteId);
+            const nome = cli ? cli.nome : nomeFallback;
+            const compras = vendas.filter(v => (clienteId && v.clienteId === clienteId) || v.clienteNome === nome);
+            const totalGasto = compras.reduce((acc, v) => acc + (Number(v.valorTotal) || 0), 0);
+            const lucroGerado = compras.reduce((acc, v) => acc + (Number(v.lucro) || 0), 0);
+
+            document.getElementById("cliHistNome").textContent = nome;
+            document.getElementById("cliHistResumo").textContent = `${compras.length} compra(s) • Total: ${fmtBRL(totalGasto)} • Lucro: ${fmtBRL(lucroGerado)}`;
+            document.getElementById("cliHistLista").innerHTML = compras.length ? compras.map(v => `
+                <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 flex justify-between items-center">
+                    <div>
+                        <p class="font-semibold text-zinc-100">${v.produtoNome} (${v.qtd} un)</p>
+                        <p class="text-xs text-zinc-400">${v.dataTexto || ""}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-sky-300">${fmtBRL(v.valorTotal)}</p>
+                        <p class="text-xs text-emerald-400">Lucro: ${fmtBRL(v.lucro)}</p>
+                    </div>
+                </div>
+            `).join("") : `<p class="text-zinc-500 text-center py-4">Nenhuma compra registrada para este cliente.</p>`;
+            document.getElementById("modalHistoricoCliente").classList.remove("hidden");
+        };
+
+        window.renderTudo = function() {
+            atualizarMetricas();
+            atualizarSelects();
+            renderizarTabela();
+            renderizarRetornoPrevisto();
+            renderizarVendas();
+            renderizarClientes();
+            renderizarHistorico();
+        };
+
+        window.renderTudo();
+    </script>
+
+    <!-- FIREBASE (MODULAR v11) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+            collection, doc, addDoc, updateDoc, deleteDoc,
+            onSnapshot, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA93mKX_YIYYBgklECvjt2xYSJRxmpTlkM",
+            authDomain: "beauty-control-726d0.firebaseapp.com",
+            projectId: "beauty-control-726d0",
+            storageBucket: "beauty-control-726d0.firebasestorage.app",
+            messagingSenderId: "23347301938",
+            appId: "1:23347301938:web:b87cf86ce52c0b7e45f62b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = initializeFirestore(app, {
+            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+        });
+
+        const getMillis = (item) => {
+            const ts = item?.criadoEm;
+            if (!ts) return 0;
+            if (typeof ts.toMillis === "function") return ts.toMillis();
+            if (typeof ts.seconds === "number") return ts.seconds * 1000;
+            return 0;
+        };
+
+        function ligarColecao(nome, ordenar) {
+            onSnapshot(collection(db, nome), (snap) => {
+                const itens = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                window.bcState[nome] = ordenar(itens);
+                window.salvarCacheLocal();
+                window.setStatusSync("Online", "ok");
+                window.renderTudo();
+            }, (err) => {
+                console.error(`Erro Firestore (${nome}):`, err);
+                window.setStatusSync("Online (cache local)", "erro");
+                window.renderTudo();
+            });
+        }
+
+        ligarColecao("produtos", (itens) => itens.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR")));
+        ligarColecao("clientes", (itens) => itens.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR")));
+        ligarColecao("vendas", (itens) => itens.sort((a, b) => getMillis(b) - getMillis(a)));
+        ligarColecao("historico", (itens) => itens.sort((a, b) => getMillis(b) - getMillis(a)));
+
+        function comprimirImagem(file, maxWidth = 300, quality = 0.6) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement("canvas");
+                        let w = img.width, h = img.height;
+                        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+            });
+        }
+
+        async function registrarHistorico(produtoNome, tipo, qtd, valor, detalhes) {
+            const item = { produtoNome, tipo, qtd, valor, detalhes, dataTexto: new Date().toLocaleString("pt-BR"), criadoEm: serverTimestamp() };
+            const ref = await addDoc(collection(db, "historico"), item);
+            window.bcState.historico.unshift({ id: ref.id, ...item, criadoEm: { seconds: Math.floor(Date.now() / 1000) } });
+        }
+
+        window.salvarProduto = async function(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSalvarProduto");
+            btn.disabled = true;
+            try {
+                const id = document.getElementById("prodId").value;
+                const nome = document.getElementById("prodNome").value.trim();
+                const categoria = document.getElementById("prodCategoria").value.trim();
+                const estoque = parseInt(document.getElementById("prodEstoque").value, 10) || 0;
+                const custo = parseFloat(document.getElementById("prodCusto").value) || 0;
+                const venda = parseFloat(document.getElementById("prodVenda").value) || 0;
+                const inputFoto = document.getElementById("prodFoto");
+                let foto = document.getElementById("prodFotoAtual").value;
+
+                if (inputFoto?.files?.[0]) foto = await comprimirImagem(inputFoto.files[0]);
+
+                const payload = { nome, categoria, estoque, custo, venda, foto };
+                if (id) {
+                    await updateDoc(doc(db, "produtos", id), payload);
+                    window.bcState.produtos = window.bcState.produtos.map(p => p.id === id ? { ...p, ...payload } : p);
+                } else {
+                    const ref = await addDoc(collection(db, "produtos"), { ...payload, criadoEm: serverTimestamp() });
+                    window.bcState.produtos.push({ id: ref.id, ...payload });
+                    await registrarHistorico(nome, "Cadastro", estoque, 0, "Produto cadastrado");
+                }
+                window.salvarCacheLocal();
+                window.renderTudo();
+                window.fecharModalProduto();
+            } catch (err) {
+                console.error(err);
+                window.setStatusSync("Online (erro ao salvar)", "erro");
+                alert("Erro ao salvar no Firebase. Confira as Regras do Firestore.");
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.excluirProduto = async function(id) {
+            if (!confirm("Deseja realmente excluir este produto?")) return;
+            await deleteDoc(doc(db, "produtos", id));
+            window.bcState.produtos = window.bcState.produtos.filter(p => p.id !== id);
+            window.salvarCacheLocal();
+            window.renderTudo();
+        };
+
+        window.salvarCliente = async function(event) {
+            event.preventDefault();
+            const id = document.getElementById("cliId").value;
+            const payload = {
+                nome: document.getElementById("cliNome").value.trim(),
+                telefone: document.getElementById("cliTelefone").value.trim(),
+                obs: document.getElementById("cliObs").value.trim()
+            };
+            if (id) {
+                await updateDoc(doc(db, "clientes", id), payload);
+                window.bcState.clientes = window.bcState.clientes.map(c => c.id === id ? { ...c, ...payload } : c);
+            } else {
+                const ref = await addDoc(collection(db, "clientes"), { ...payload, criadoEm: serverTimestamp() });
+                window.bcState.clientes.push({ id: ref.id, ...payload });
+            }
+            window.salvarCacheLocal();
+            window.renderTudo();
+            window.fecharModalCliente();
+        };
+
+        window.excluirCliente = async function(id) {
+            if (!confirm("Excluir este cliente?")) return;
+            await deleteDoc(doc(db, "clientes", id));
+            window.bcState.clientes = window.bcState.clientes.filter(c => c.id !== id);
+            window.salvarCacheLocal();
+            window.renderTudo();
+        };
+
+        window.salvarMovimentacaoAvulsa = async function(event) {
+            event.preventDefault();
+            const id = document.getElementById("movProduto").value;
+            const tipo = document.getElementById("movTipo").value;
+            const qtd = parseInt(document.getElementById("movQtd").value, 10) || 0;
+            const obs = document.getElementById("movObs").value.trim() || "Movimentação avulsa";
+            const p = window.bcState.produtos.find(x => x.id === id);
+            if (!p) return;
+
+            const novoEstoque = tipo === "entrada" ? p.estoque + qtd : p.estoque - qtd;
+            if (novoEstoque < 0) return alert("Estoque insuficiente para retirada!");
+
+            await updateDoc(doc(db, "produtos", p.id), { estoque: novoEstoque });
+            p.estoque = novoEstoque;
+            await registrarHistorico(p.nome, tipo === "entrada" ? "Entrada" : "Retirada (Sem Valor)", qtd, 0, obs);
+            window.salvarCacheLocal();
+            window.renderTudo();
+            document.getElementById("formMovimentacao").reset();
+            alert("Movimentação registrada!");
+        };
+
+        window.realizarVendaRapida = async function(event) {
+            event.preventDefault();
+            const clienteId = document.getElementById("vendaClienteId").value;
+            const produtoId = document.getElementById("vendaProdutoId").value;
+            const qtd = parseInt(document.getElementById("vendaQtd").value, 10) || 0;
+            const precoInformado = parseFloat(document.getElementById("vendaPrecoUnit").value);
+            const p = window.bcState.produtos.find(x => x.id === produtoId);
+            if (!p) return;
+            if (p.estoque < qtd) return alert("Estoque insuficiente!");
+
+            const cli = window.bcState.clientes.find(c => c.id === clienteId);
+            const clienteNome = cli ? cli.nome : "Cliente Balcão";
+            const precoUnit = !isNaN(precoInformado) && precoInformado >= 0 ? precoInformado : (Number(p.venda) || 0);
+            const custoTotal = (Number(p.custo) || 0) * qtd;
+            const valorTotal = precoUnit * qtd;
+            const lucro = valorTotal - custoTotal;
+            const dataTexto = new Date().toLocaleString("pt-BR");
+
+            await updateDoc(doc(db, "produtos", p.id), { estoque: p.estoque - qtd });
+            p.estoque -= qtd;
+
+            const vendaDoc = { clienteId: cli ? cli.id : "", clienteNome, produtoId: p.id, produtoNome: p.nome, qtd, precoUnit, custoTotal, valorTotal, lucro, dataTexto, criadoEm: serverTimestamp() };
+            const ref = await addDoc(collection(db, "vendas"), vendaDoc);
+            window.bcState.vendas.unshift({ id: ref.id, ...vendaDoc, criadoEm: { seconds: Math.floor(Date.now() / 1000) } });
+
+            await registrarHistorico(p.nome, "Venda", qtd, valorTotal, `Cliente: ${clienteNome} | Lucro: ${fmtBRL(lucro)}`);
+            window.salvarCacheLocal();
+            window.renderTudo();
+            window.fecharVendaRapida();
+            alert(`Venda confirmada! Lucro: ${fmtBRL(lucro)}`);
+        };
+    </script>
+</body>
+</html>
